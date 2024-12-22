@@ -1,0 +1,9 @@
+-uma clase out que gerencia o pwm com base no feedback
+-uma clase input que faz leitura da entrada da  fonte
+
+-herdam uma class base
+-a classes tem uma função para obter o valor
+-a classe tem uma função avalible que fica true quando a mudança nos valores
+
+
+
