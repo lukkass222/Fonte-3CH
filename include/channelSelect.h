@@ -6,13 +6,13 @@
 //
 //    NOTE: since 0.3.0 a find function is added.
 
-#include "TCA9548.h"
-#include "MCP4725.h"
-#include "ADS1115_WE.h"
-#include "ACS712.h"
+#include <TCA9548.h>
+#include <MCP4725.h>
+#include <ADS1115_WE.h>
+//#include "ACS712.h"
 
-#include <globalFlags.h>
-#include <interfaceLoop.h>
+#include "globalFlags.h"
+#include "interfaceLoop.h"
 
 #pragma once
 
@@ -86,7 +86,6 @@ namespace channelCheck
     public:
         channelFlags *m_channelFlags;
 
-        ACS712 ACS = ACS712(4, 5.0, 1023, 100);
         uint16_t readChannel_03() { return readChannel(ADS1115_COMP_3_GND); }
 
         portSelect(const uint_fast8_t channel);

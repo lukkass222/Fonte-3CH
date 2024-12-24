@@ -28,7 +28,7 @@
 #ifndef _LCDGFX_BUTTON_H_
 #define _LCDGFX_BUTTON_H_
 
-#include "nano_gfx_types.h"
+//#include "nano_gfx_types.h"
 #include "canvas/point.h"
 #include "canvas/rect.h"
 

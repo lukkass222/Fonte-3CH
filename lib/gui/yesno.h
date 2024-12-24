@@ -28,11 +28,9 @@
 #ifndef _LCDGFX_YESNO_H_
 #define _LCDGFX_YESNO_H_
 
-#include "nano_gfx_types.h"
 #include "button.h"
 #include "canvas/point.h"
 #include "canvas/rect.h"
-#include "canvas/font.h"
 
 /**
  * @ingroup LCD_GENERIC_API

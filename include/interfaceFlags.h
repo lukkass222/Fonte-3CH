@@ -2,11 +2,11 @@
 
 #pragma once
 
-#include <canvas/rect.h>
-#include <TFT_eSPI.h> // Biblioteca do display TFT
+#include "canvas/rect.h"
+#include "TFT_eSPI_Ex.h" // Biblioteca do display TFT
 #include "menu.h"
-#include <setNumberDigit.h>
-#include <EncoderManager.h>
+#include "setNumberDigit.h"
+#include "EncoderManager.h"
 
 #define GFXFF 0
 #define GLCD 1
@@ -22,10 +22,10 @@
 #define TEXT_BOLD &FreeMonoBold9pt7b
 
 #define TFT_BACKGROUND TFT_BLACK
-#define BACKGROUND_COLOR TFT_BACKGROUND // Cor de fundo
-#define CONTORNO_COLOR TFT_WHITE        // Cor de CONTORNO
-#define CONTORNO_COLOR_CH_ON TFT_GREEN        // Cor de CONTORNO
-#define CONTORNO_COLOR_CH_OFF CONTORNO_COLOR        // Cor de CONTORNO
+#define BACKGROUND_COLOR TFT_BACKGROUND      // Cor de fundo
+#define CONTORNO_COLOR TFT_WHITE             // Cor de CONTORNO
+#define CONTORNO_COLOR_CH_ON TFT_GREEN       // Cor de CONTORNO
+#define CONTORNO_COLOR_CH_OFF CONTORNO_COLOR // Cor de CONTORNO
 
 #define VOLTAGE_COLOR TFT_GREEN
 #define TFT_I_OUT TFT_CYAN
@@ -38,6 +38,8 @@
 using CallbackFunc2 = CallbackFunc (*)();
 static CallbackFunc2 TelaAtual = nullptr;
 static CallbackFunc TelaSelecionada = nullptr;
+
+TFT_eSPI_Ex display;
 
 LcdGfxButton button_CH;
 LcdGfxButton button_graphic_MODE;
@@ -91,79 +93,22 @@ const char *channel_use_graphic_Titles[] = {
 
 namespace Display
 {
-    class TFT_ESPI : public TFT_eSPI
-    {
-    public:
-        void drawFastVLine(int32_t x, int32_t y, int32_t h, uint32_t color)
-        {
-            TFT_eSPI::drawFastVLine(x, y, h, color);
-        }
-        void drawFastVLine(const NanoRect &rect, uint32_t color)
-        {
-            TFT_eSPI::drawFastVLine(rect.p1.x, rect.p1.y, rect.height(), color);
-        }
-
-        void fillRect(int32_t x, int32_t y, int32_t w, int32_t h, uint32_t color)
-        {
-            TFT_eSPI::fillRect(x, y, w, h, color);
-        }
-        void fillRect(const NanoRect &rec, uint32_t color)
-        {
-            TFT_eSPI::fillRect(rec.p1.x, rec.p1.y, rec.width(), rec.height(), color);
-        }
-
-        void drawRect(const NanoRect &rect, uint32_t color)
-        {
-            TFT_eSPI::drawRect(rect.p1.x, rect.p1.y, rect.width(), rect.height(), color);
-        }
-        void drawRect(int32_t x, int32_t y, int32_t w, int32_t h, uint32_t color)
-        {
-            TFT_eSPI::drawRect(x, y, w, h, color);
-        }
-        void drawRect(const NanoRect &rect, const uint8_t borda, const uint32_t &color)
-        {
-            const uint_fast16_t x = rect.p1.x;
-            const uint_fast16_t y = rect.p1.y;
-            const uint_fast16_t w = rect.width();
-            const uint_fast16_t h = rect.height();
-
-            for (size_t i = 0; i < borda; i++)
-            {
-                //  TFT_eSPI::drawRect(x + i, y + i, w - i, h - i, TFT_WHITE);
-                TFT_eSPI::drawFastHLine(x, y + i, w, color);
-                TFT_eSPI::drawFastHLine(x, y + (h - 1) - i, w, color);
-                // Avoid drawing corner pixels twice
-                TFT_eSPI::drawFastVLine(x + i, y + 1, h - 2, color);
-                TFT_eSPI::drawFastVLine(x + (w - 1) - i, y + 1, h - 2, color);
-            }
-        }
-
-#ifdef LOAD_GFXFF
-        bool isFreeFont()
-        {
-            return gfxFont != NULL;
-        }
-#endif
-
-    };
-
-    TFT_ESPI tft = TFT_ESPI(); // Instancia o objeto TFT
+//    TFT_eSPI_Ex tft = TFT_eSPI_Ex(); // Instancia o objeto TFT
 
     /// @brief Carrega as funçoes do Display. so deve ser chamado uma vez no inicio do programa.
     void begin()
     {
-        tft.init();         // Inicializa o display
-        tft.setRotation(3); // Define a orientação da tela para modo paisagem (240x135)
+        display.init();         // Inicializa o display
+        display.setRotation(3); // Define a orientação da tela para modo paisagem
 
         // Fundo preto
-        tft.fillScreen(TFT_BLACK);
-        tft.drawFastVLine(tft.width() >> 1, 0, tft.height(), TFT_WHITE);
-        spi_bus_free(VSPI_HOST);
+        display.fillScreen(BACKGROUND_COLOR);
+        display.drawFastVLine(display.width() >> 1, 0, display.height(), TFT_WHITE);
+       // spi_bus_free(VSPI_HOST);
     }
-
 }
 
-#define display Display::tft
+//#define display Display::tft
 
 void moveMenu()
 {

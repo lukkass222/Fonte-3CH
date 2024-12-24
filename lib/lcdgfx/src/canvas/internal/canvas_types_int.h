@@ -60,11 +60,3 @@ static inline uint8_t pgm_read_byte(const void *ptr)
     }
 #endif
 
-#pragma pack(push, 1)
-/** Structure describes unicode block in font data */
-typedef struct
-{
-    uint16_t start_code; ///< unicode start code
-    uint8_t count;       ///< count of unicode chars in block
-} SUnicodeBlockRecord;
-#pragma pack(pop)

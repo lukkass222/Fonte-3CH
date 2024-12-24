@@ -22,14 +22,14 @@ namespace input
 #define BUZZER_PIN 19
 #endif
 // DEFINIÇÕES DE PINOS DO ENCODER
-#ifndef pinSW
-#define pinSW 0 // BOTAO DO ENCODER
+#ifndef SW_PIN
+#define SW_PIN 0 // BOTAO DO ENCODER
 #endif
-#ifndef pinDT
-#define pinDT 4
+#ifndef DT_PIN
+#define DT_PIN 4
 #endif
-#ifndef pinCLK
-#define pinCLK 16
+#ifndef CLK_PIN
+#define CLK_PIN 16
 #endif
 
 #define CLOCKWISE RotaryEncoder::Direction::CLOCKWISE               // gira sentido horario
@@ -72,7 +72,7 @@ namespace input
   }
   //--------------------------------INSTANCIA DO OBJETO--------------------------------------------------
 
-  EncoderManager Encoder(pinSW, pinDT, pinCLK);
+  EncoderManager Encoder(SW_PIN, DT_PIN, CLK_PIN);
 
   JC_Button ChannelChange(CHANGE_CHANNEL_PIN, INPUT_PULLUP);
   JC_Button ChannelOnOffButton(POWER_CHANNEL_PIN, INPUT_PULLUP);
@@ -110,11 +110,11 @@ namespace input
 
   void EncoderManager::begin()
   {
-    attachInterrupt(digitalPinToInterrupt(pinDT), interrupt, CHANGE);
-    attachInterrupt(digitalPinToInterrupt(pinCLK), interrupt, CHANGE);
-    attachInterrupt(digitalPinToInterrupt(pinSW), interrupt, CHANGE);
+    attachInterrupt(digitalPinToInterrupt(DT_PIN), interrupt, CHANGE);
+    attachInterrupt(digitalPinToInterrupt(CLK_PIN), interrupt, CHANGE);
+    attachInterrupt(digitalPinToInterrupt(SW_PIN), interrupt, CHANGE);
 
-    attachInterrupt(digitalPinToInterrupt(CHANGE_CHANNEL_PIN), interrupt2, CHANGE);
+   // attachInterrupt(digitalPinToInterrupt(CHANGE_CHANNEL_PIN), interrupt2, CHANGE);
 
     this->invertDirection();
   }
