@@ -3,6 +3,7 @@
 #include <EncoderManager.h>
 #include <./menus/subMenuLoop.h>
 #include <./TELAS/drawSetConfig.h>
+#include <./menus/adjustOffsetMenuVoltimetro.h>
 
 #pragma once
 /**
@@ -13,7 +14,7 @@ namespace adjustOffsetMenu
     const char *listTitlesArray[] = {
         "max Voltage",
         "min Voltage",
-        "set V... fator",
+        "voltimetro",
 
         "max Amp",
         "min Amp",
@@ -112,9 +113,38 @@ namespace adjustOffsetMenu
         return fghdg("ajuste voltage ", "Voltagem:", currentOutputValues->getVoltage(), currentChannelflags->MIN_CV);
     }
 
+    int index = 0;
     bool test2()
     {
-        return fghdg("voltage fator", "Voltagem:", currentOutputValues->getVoltage(), currentChannelflags->CV_FATOR);
+        /*
+                bool result2;
+                if (index == 0)
+                {
+                    currentMemoryflags->DEFINED_CV = 5;
+                    result2 = DrawSetConfig::draw("voltage fator 1", "Voltagem:", currentOutputValues->getVoltage(), currentChannelflags->CV_FATOR[0], m_rect);
+                    if (result2)
+                        index++;
+                }
+                else if (index == 1)
+                {
+                    currentMemoryflags->DEFINED_CV = 15;
+                    result2 = DrawSetConfig::draw("voltage fator 2", "Voltagem:", currentOutputValues->getVoltage(), currentChannelflags->CV_FATOR[1], m_rect);
+                    if (result2)
+                        index++;
+                }
+                else if (index == 2)
+                {
+                    currentMemoryflags->DEFINED_CV = 25;
+                    result2 = fghdg("voltage fator 3", "Voltagem:", currentOutputValues->getVoltage(), currentChannelflags->CV_FATOR[2]);
+                    if (result2)
+                        index = 0;
+
+                    return result2;
+                }
+        */
+
+        /**SUBSTITUI O MENU pelo menu do voltimetro */
+        return AdjustOffsetMenuVoltimetro::Start(m_rect);
     }
 
     bool max_offset_amper()

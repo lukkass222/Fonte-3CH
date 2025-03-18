@@ -20,6 +20,7 @@ typedef struct
     NanoPoint in_W;
 
     NanoPoint convertFator;
+    NanoPoint capacidade;
 
     NanoRect BUTTON_SET_V;
     NanoRect BUTTON_SET_A;
@@ -40,7 +41,7 @@ public:
     /**
      * carrega os ajustes personalizados do canal
      */
-    void loadEeprom(uint_fast8_t channel_index)    //usando a no channalSelect.h
+    void loadEeprom(uint_fast8_t channel_index) // usando a no channalSelect.h
     {
         EEPROM.get(GET_ADDR_CHANNEL_MEMORY(channel_index), m_channellFlags);
 
@@ -116,10 +117,10 @@ protected:
         lcdint_t ypos = pos.y;
 
         display.setTextSize(1);
-       
-       if( !display.isFreeFont() )
-        display.setFreeFont(TEXT_BOLD);
-        
+
+        if (!display.isFreeFont())
+            display.setFreeFont(TEXT_BOLD);
+
         // xpos += _space + drawRect(title, pos, TFT_BLACK, TFT_PINK).x;
 
         display.setTextColor(color, TFT_BACKGROUND);

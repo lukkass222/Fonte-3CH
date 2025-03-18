@@ -143,12 +143,20 @@ public:
         if (w < 00.001)
             w += 0.001;
 
-        drawFator( outputValues.getWatts() / w );
+        drawFator(outputValues.getWatts() / w);
     }
 
     void drawFator(float value)
     {
-        drawInput("ef", value, "%", positions.convertFator, TFT_PINK);
+        drawInput("", value, "%", positions.convertFator, TFT_PINK);
+    }
+
+    void drawCapacidade()
+    {
+        if (m_old_capacidade == m_capacidade)
+            return;
+        m_old_capacidade = m_capacidade;
+        drawInput("", m_capacidade, " mAh", positions.capacidade, TFT_PINK);
     }
 
     void setPowerStatus(bool onOff)
@@ -178,7 +186,7 @@ public:
 
         if (!mode)
         {
-            //    display.fillRect(positions.graphicRect, BACKGROUND_COLOR);
+            display.fillRect(TelaGrafica.graphicRect, BACKGROUND_COLOR);
         }
     }
 
@@ -192,7 +200,7 @@ public:
         return m_rect;
     }
 
-    SetNumberDigit *getSettingIset()
+    SetNumberDigit<5> *getSettingIset()
     {
         setNumberDigit.setRect({positions.NUMBER_DIGIT_A});
         setNumberDigit.setTextSize(display, 1);
@@ -201,7 +209,7 @@ public:
         return &setNumberDigit;
     }
 
-    SetNumberDigit *getSettingVset()
+    SetNumberDigit<5> *getSettingVset()
     {
         setNumberDigit.setRect({positions.NUMBER_DIGIT_V});
         setNumberDigit.setTextSize(display, 1);
@@ -218,13 +226,14 @@ public:
         }
     }
 
-    const float PORCENT = 0.1;
+    const float PORCENT = 0.1; // 10%
+    /// verifica se esta em modo cc ou cv
     void checkCCMode()
     {
         if (m_memoryFlags.CorrentMode == CORENT_MODE::BAT)
             return;
 
-        float dezporcent = m_memoryFlags.DEFINED_CC * PORCENT;
+        float dezporcent = m_memoryFlags.DEFINED_CC * PORCENT; // 10% da corrente
         if (outputValues.getCurrent() >= m_memoryFlags.DEFINED_CC - dezporcent)
         {
             dezporcent = m_memoryFlags.DEFINED_CV * PORCENT;
@@ -238,7 +247,7 @@ public:
             m_memoryFlags.CorrentMode = CORENT_MODE::CV;
         }
 
-        if ((CORENT_MODE)m_old_CC_mode == m_memoryFlags.CorrentMode)
+        if ((CORENT_MODE)m_old_CC_mode == m_memoryFlags.CorrentMode) // atualiza o botão somente se ouver mudança
             return;
 
         drawButtonMODE();
@@ -366,14 +375,14 @@ private:
         drawV_out();
 
         // Corrente (azul) - 0.000A
-        positions.out_A = {m_rect.p1.x + _borda, display.getCursorY()};
+        positions.out_A = {m_rect.p1.x + _borda, display.getCursorY() + (_space >> 1)};
         drawI_out();
 
         // Potência (magenta) - 0.000W
-        positions.out_W = {m_rect.p1.x + _borda, display.getCursorY()};
+        positions.out_W = {m_rect.p1.x + _borda, display.getCursorY() + (_space >> 1)};
         drawW_out();
 
-        TelaGrafica.graphicRect = {positions.out_V, {display.getCursorX(), display.getCursorY()}};
+        TelaGrafica.graphicRect = {positions.out_V, {display.getCursorX(), display.getCursorY() - 2}}; // ajusta o tamanho do grafico para 120
         ypos = display.getCursorY() + _space;
 
         // INPUTs (rosa)
@@ -389,6 +398,9 @@ private:
         positions.convertFator = {m_rect.p1.x + _space, display.getCursorY() + _space};
         drawFator(1);
 
+        positions.capacidade = {m_rect.p1.x + _space, display.getCursorY() + _space};
+        drawCapacidade();
+
         // -SETs (amarelo)
 
         positions.BUTTON_SET_V = {display.getCursorX() + _space, ypos};
@@ -403,7 +415,6 @@ private:
         drawSetDigit("I-SET", &button_I_SET, m_memoryFlags.DEFINED_CC, positions.BUTTON_SET_A, positions.NUMBER_DIGIT_A);
 
         //  display.setTextFont(TEXT_SMALL);
-        display.setFreeFont(nullptr);
 
         /*
         positions.NUMBER_DIGIT_V = positions.BUTTON_SET_V = {m_rect.p1.x + 70, ypos};
@@ -416,9 +427,11 @@ private:
         drawSetDigit(m_flags.DEFINED_CV, positions.NUMBER_DIGIT_V);
         drawSetDigit(m_flags.DEFINED_CC, positions.NUMBER_DIGIT_A);
         */
+
         size[1].x = positions.NUMBER_DIGIT_A.x;
         size[1].y = positions.NUMBER_DIGIT_A.y + size[0].y;
 
+        display.setFreeFont(nullptr);
         //  drawRect("CC", {size[1]}, TFT_WHITE, TFT_RED);
     }
 
@@ -430,10 +443,11 @@ private:
     bool m_useGraficMode = false;
     uint8_t m_old_CC_mode;
     double oldOutVolt = -1, oldOutAmpere = -1, oldOutWatts = -1;
-    double oldInVolt = -1, oldInAmpere = -1, oldInWatts = -1;
+    float oldInVolt = -1, oldInAmpere = -1, oldInWatts = -1;
 
 public:
     bool m_onOffStatus;
+    float m_capacidade, m_old_capacidade;
     memoryFlags m_memoryFlags;
 
     graphic<150 + 1> TelaGrafica;

@@ -9,11 +9,21 @@
 #define lcd_gfx_array_length(array) ((sizeof(array)) / (sizeof(array[0])))
 #endif
 
+#ifndef min
+/** Macros returning minimum of 2 numbers */
+#define min(a, b) ((a) < (b) ? (a) : (b))
+#endif
+
+#ifndef max
+/** Macros returning maximum of 2 numbers */
+#define max(a, b) ((a) > (b) ? (a) : (b))
+#endif
+
 #define CHANNEL_COUNT 3
 #define maxVoltInChunt 0.5
-#define MAX_VOLTAGE 30
+#define MAX_VOLTAGE 30.0
 #define MAX_CURRENT 20
-//FILTRAR RUIDOS
+// FILTRAR RUIDOS
 #define RUIDO_VOLTAGE 0.045
 #define RUIDO_CURRENT 0.026
 
@@ -66,18 +76,18 @@ void loadGlobalFlags()
 
 typedef struct channelFlags // um para cada canal
 {
-    byte isLoad = 1;
+    float MAX_ADC_VOLTS = 4.096;
+    float mVperAmp = 0.185;
 
     float MAX_CC = MAX_CURRENT; // maxima corrente do canal selecionado
     float MIN_CC = RUIDO_CURRENT;
     float CC_FATOR = 1;
 
-    float MAX_CV = MAX_VOLTAGE; // MAXIMA VOLTAGEM DO CH SELECIONADO
+    float MAX_CV = MAX_VOLTAGE;   // MAXIMA VOLTAGEM DO CH SELECIONADO
     float MIN_CV = RUIDO_VOLTAGE; // PARA N LER RUIDO
-    float CV_FATOR = 1;
+    float IN_CV_FATOR[14] = {0.0, 0.0095, 0.0190, 0.0295, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0};
 
-    float MAX_ADC_VOLTS = 4.096;
-    float mVperAmp = 0.185;
+    byte isLoad = 1;
 
 } channelFlags;
 
@@ -103,14 +113,12 @@ typedef struct DisplayValues
 public:
     void setVoltage(float value)
     {
-        if (value >= 0)
-            V = value; // - ((*I) * (maxVoltInChunt ) / (maxCC));
+        V = value; // - ((*I) * (maxVoltInChunt ) / (maxCC));
     }
 
     void setCurrent(float value)
     {
-        if (value >= 0)
-            I = value;
+        I = value;
     }
 
     float getVoltage()

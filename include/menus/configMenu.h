@@ -7,6 +7,7 @@
 #pragma once
 /**
  * menu de configuraçoes
+ * executa no managerMenu.h
  */
 namespace configSetting     
 {
@@ -77,6 +78,9 @@ namespace configSetting
         menu2.setButtons(1, m_ButtonArray);
         menu2.show(display);
 
+        setNumberDigit.setDecimais(3);
+        setNumberDigit.setMaxNumber(99.999);
+        
         return configSetting::loop;
     }
 

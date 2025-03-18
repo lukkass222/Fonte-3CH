@@ -55,6 +55,7 @@ namespace MainInterface
                     m_chArray[i]->drawI_in();
                     m_chArray[i]->drawW_in();
                     m_chArray[i]->drawFator();
+                    m_chArray[i]->drawCapacidade();
                 }
             }
         }
@@ -144,6 +145,7 @@ namespace MainInterface
             CH_GET->drawI_in();
             CH_GET->drawW_in();
             CH_GET->drawFator();
+            CH_GET->drawCapacidade();
         }
 
         return (CallbackFunc) nullptr;
@@ -163,8 +165,11 @@ namespace MainInterface
 
             for (int_fast8_t i = count - 1; i > -1; i--)
             {
+                bool isBat = m_chArray[i]->m_memoryFlags.CorrentMode == CORENT_MODE::BAT;
+                if (isBat)
+                    m_chArray[i]->setGraficMode(isBat);
                 m_chArray[i]->setFocus(CH_SELECTED(i));
-                m_chArray[i]->TelaGrafica.begin();
+                m_chArray[i]->TelaGrafica.begin(!isBat);
             }
 
             count = lcd_gfx_array_length(m_ButtonArray);

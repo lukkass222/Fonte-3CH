@@ -12,17 +12,19 @@
 #define TFT_RED 0xF800 /* 255,   0,   0 */
 
 // Classe para manipular um número de 5 dígitos
+template <uint8_t numDigitos>
 class SetNumberDigit
 {
 private:
-  const static uint8_t count = 5;
+  // const static uint8_t numDigitos = 5; // Número de dígitos
+  uint8_t numDecimais = 3;
   float maxNumber = 99.999;
-  int8_t digitos[count];        // Array que armazena os 5 dígitos separadamente
-  int8_t posicaoSelecionada; // Armazena qual dígito está selecionado
-  int xPosCenter;            // Posição x para exibir o número
-  int yPosCenter;            // Posição y para exibir o número
-  int textSize;              // Tamanho do texto
-  int digitoWidth;           // Espaçamento entre os dígitos
+  int8_t digitos[numDigitos]; // Array que armazena os 5 dígitos separadamente
+  int8_t posicaoSelecionada;  // Armazena qual dígito está selecionado
+  int xPosCenter;             // Posição x para exibir o número
+  int yPosCenter;             // Posição y para exibir o número
+  int textSize;               // Tamanho do texto
+  int digitoWidth;            // Espaçamento entre os dígitos
   const int xspace = 8;
   const int yspace = 6;
 
@@ -31,6 +33,17 @@ private:
   uint32_t textcolor, textbgcolor;
   uint32_t textSelectColor, textSelectBgcolor;
   NanoRect m_rect;
+
+  /// @return num^(expoent)
+  const static uint pow(uint8_t num, uint8_t expoent)
+  {
+    uint multiplicador = 1;
+    for (int i = 0; i < expoent; i++)
+    {
+      multiplicador *= num;
+    }
+    return multiplicador;
+  }
 
 public:
   // Construtor que inicializa o número com 0 e posição selecionada como 1
@@ -61,6 +74,11 @@ public:
     gloabalSetting = num;
     setNumero(*num);
   }
+
+  void setDecimais(uint8_t num);
+
+  uint8_t getDecimais();
+
   void setMaxNumber(const float &v);
 
   // Função para obter o valor completo do número
@@ -96,8 +114,8 @@ public:
     {
 
       digitoWidth = d.textWidth("0") + 1; // * textSize; // Ajusta o espaçamento com base no tamanho do texto
-     // uint_fast8_t width = d.textWidth("00.000");
-      const uint_fast8_t width = digitoWidth * count + d.textWidth(".");
+                                          // uint_fast8_t width = d.textWidth("00.000");
+      const uint_fast8_t width = digitoWidth * numDigitos + d.textWidth(".");
 
       m_rect.p2.x = m_rect.p1.x + width + 1 + xspace;
 
@@ -113,7 +131,6 @@ public:
       m_rect.p2.y = m_rect.p1.y + height + 1 + yspace;
       yPosCenter = m_rect.p1.y + (m_rect.height() - height) / 2;
     }
-    
   }
 
   // Função para exibir o número na tela TFT com o formato 00.000
@@ -133,7 +150,7 @@ public:
     d.setCursor(xPosCenter, yPosCenter); // Posição inicial do cursor
     // Loop para exibir todos os dígitos com o ponto decimal
     int16_t xpos = xPosCenter;
-    for (int i = 0; i < count; i++)
+    for (int i = 0; i < numDigitos; i++)
     {
       if (i == posicaoSelecionada)
       {
@@ -155,7 +172,7 @@ public:
 
       xpos += digitoWidth;
       // Ajusta o cursor e imprime o ponto após os dois primeiros dígitos
-      if (i == 1)
+      if (i == (numDigitos - 1) - numDecimais)
       {
         d.drawString(".", xpos, d.getCursorY());
         xpos += d.textWidth(".");
@@ -165,3 +182,5 @@ public:
     //  d.setTextDatum(0);
   }
 };
+
+#include "setNumberDigit.cpp"

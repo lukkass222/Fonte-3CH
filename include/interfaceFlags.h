@@ -66,7 +66,7 @@ const NanoRect RECT_CH2 = {{160, 0}, {320, 320}};
 const NanoRect RECT_CH3 = {{320, 0}, {480, 320}};
 uint8_t CHANNEL_SELECTED = 0;
 
-SetNumberDigit setNumberDigit;
+SetNumberDigit<5> setNumberDigit;
 LcdGfxMenu menu2;
 
 const char *power_Titles[] = {
@@ -99,7 +99,7 @@ namespace Display
     void begin()
     {
         display.init();         // Inicializa o display
-        display.setRotation(3); // Define a orientação da tela para modo paisagem
+        display.setRotation(1); // Define a orientação da tela para modo paisagem
 
         // Fundo preto
         display.fillScreen(BACKGROUND_COLOR);

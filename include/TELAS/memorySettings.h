@@ -13,7 +13,7 @@ namespace MemorySetting
 #define SINGLE
 #define ALL_MEMORY 5    //NUMERO DE ITENS PARA EXIBIR
 #define FINAL_DA_MEMORIA 3  //NA POSIÇÃO 2 E ONDE INICIA. NA 3 E ONDE TERMINA
-#define ADDR_M0 GET_ADDR_CHANNEL_MEMORY(FINAL_DA_MEMORIA)   // pega ofinal da memoria do canal
+#define ADDR_M0 GET_ADDR_CHANNEL_MEMORY(FINAL_DA_MEMORIA)   // pega o final da memoria do canal
 
 #ifdef SINGLE       //COMPARTILHA A MEMORIA
 #define GET_ADDR(ch, mm) (ADDR_M0 + (1 + sizeof(memoryFlags)) * mm) // uma memoria para todos os canais

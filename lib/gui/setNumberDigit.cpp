@@ -1,9 +1,11 @@
-
+#ifndef _NUMBER_TEMPLATE_CPP
+#define _NUMBER_TEMPLATE_CPP
 #include "setNumberDigit.h"
 
-SetNumberDigit::SetNumberDigit(const NanoRect &rect)
+template <uint8_t numDigitos>
+SetNumberDigit<numDigitos>::SetNumberDigit(const NanoRect &rect)
 {
-  for (int_fast8_t i = 0; i < count; i++)
+  for (int_fast8_t i = 0; i < numDigitos; i++)
   {
     digitos[i] = 0; // Inicializa todos os dígitos como 0
   }
@@ -16,10 +18,11 @@ SetNumberDigit::SetNumberDigit(const NanoRect &rect)
                 //   calcularEspacamento();     // Calcula o espaçamento inicial
 }
 
-void SetNumberDigit::setNumero(float numero)
+template <uint8_t numDigitos>
+void SetNumberDigit<numDigitos>::setNumero(float numero)
 {
-  uint num = numero * 1000; // Multiplica por 1000 para preservar até os milésimos
-  for (int_fast8_t i = count - 1; i >= 0; i--)
+  uint num = numero * pow(10, numDecimais); // Multiplica por 10^(numDecimais) para preservar casas decimais
+  for (int_fast8_t i = numDigitos - 1; i >= 0; i--)
   {
     digitos[i] = num % 10; // Separa o último dígito
     num /= 10;             // Remove o último dígito do número
@@ -27,48 +30,67 @@ void SetNumberDigit::setNumero(float numero)
   //  show(); // Atualiza a tela quando o número é definido
 }
 
-void SetNumberDigit::setMaxNumber(const float &max_number)
+template <uint8_t numDigitos>
+void SetNumberDigit<numDigitos>::setDecimais(uint8_t num)
+{
+  numDecimais = num;
+}
+
+template <uint8_t numDigitos>
+uint8_t SetNumberDigit<numDigitos>::getDecimais()
+{
+  return numDecimais;
+}
+
+template <uint8_t numDigitos>
+void SetNumberDigit<numDigitos>::setMaxNumber(const float &max_number)
 {
   maxNumber = max_number;
 }
 
-float SetNumberDigit::getNumero()
+template <uint8_t numDigitos>
+float SetNumberDigit<numDigitos>::getNumero()
 {
-  uint inteiro = 0;
-  for (int_fast8_t i = 0; i < count; i++)
+  float inteiro = 0;
+  for (int_fast8_t i = 0; i < numDigitos; i++)
   {
     inteiro = inteiro * 10 + digitos[i]; // Junta os dígitos
   }
 
-  return min( (inteiro / 1000.0), maxNumber); // Divide por 1000 para obter o número real
+  // return inteiro / pow(10, numDecimais);         // Divide para ajustar o ponto decimal
+  return min(inteiro / pow(10, numDecimais), maxNumber); // Divide por 10^(numDecimais) para obter o número real
 }
 
-const uint8_t SetNumberDigit::getLength() const
+template <uint8_t numDigitos>
+const uint8_t SetNumberDigit<numDigitos>::getLength() const
 {
-  return count;
+  return numDigitos;
 }
 
-int SetNumberDigit::getDigito(uint8_t posicao)
+template <uint8_t numDigitos>
+int SetNumberDigit<numDigitos>::getDigito(uint8_t posicao)
 {
-  if (posicao < count)
+  if (posicao < numDigitos)
   {
     return digitos[posicao]; // Retorna o dígito da posição (ajuste para 0-based)
   }
   return -1; // Retorna -1 se a posição for inválida
 }
 
-void SetNumberDigit::setDigito(int posicao, int valor)
+template <uint8_t numDigitos>
+void SetNumberDigit<numDigitos>::setDigito(int posicao, int valor)
 {
-  if (posicao < count && valor >= 0 && valor <= 9)
+  if (posicao < numDigitos && valor >= 0 && valor <= 9)
   {
     digitos[posicao] = valor; // Define o valor no dígito específico
     //  show();                       // Atualiza a tela quando o dígito é alterado
   }
 }
 
-void SetNumberDigit::selecionarDigito(uint8_t posicao)
+template <uint8_t numDigitos>
+void SetNumberDigit<numDigitos>::selecionarDigito(uint8_t posicao)
 {
-  if (posicao < count)
+  if (posicao < numDigitos)
   {
     posicaoSelecionada = posicao; // Atualiza a posição selecionada
     //  show();               // Atualiza a tela com a nova seleção
@@ -77,7 +99,8 @@ void SetNumberDigit::selecionarDigito(uint8_t posicao)
     posicaoSelecionada = -1;
 }
 
-void SetNumberDigit::setRect(const NanoRect &rect)
+template <uint8_t numDigitos>
+void SetNumberDigit<numDigitos>::setRect(const NanoRect &rect)
 {
   m_rect = rect;
   xPosCenter = rect.p1.x;
@@ -85,29 +108,36 @@ void SetNumberDigit::setRect(const NanoRect &rect)
   //  show(); // Atualiza a exibição do número
 }
 
-const NanoPoint SetNumberDigit::getSize()
+template <uint8_t numDigitos>
+const NanoPoint SetNumberDigit<numDigitos>::getSize()
 {
   return m_rect.size();
 }
 
-int SetNumberDigit::getDigito()
+template <uint8_t numDigitos>
+int SetNumberDigit<numDigitos>::getDigito()
 {
   return getDigito(posicaoSelecionada);
 }
 
-void SetNumberDigit::setTextColor(uint32_t foreground, uint32_t background)
+template <uint8_t numDigitos>
+void SetNumberDigit<numDigitos>::setTextColor(uint32_t foreground, uint32_t background)
 {
   textcolor = foreground;
   textbgcolor = background;
 }
 
-void SetNumberDigit::setTextSelectColor(uint32_t foreground, uint32_t background)
+template <uint8_t numDigitos>
+void SetNumberDigit<numDigitos>::setTextSelectColor(uint32_t foreground, uint32_t background)
 {
   textSelectColor = foreground;
   textSelectBgcolor = background;
 }
 
-int SetNumberDigit::getPosicaoSelecionada()
+template <uint8_t numDigitos>
+int SetNumberDigit<numDigitos>::getPosicaoSelecionada()
 {
   return posicaoSelecionada;
 }
+
+#endif

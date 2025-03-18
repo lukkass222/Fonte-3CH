@@ -334,16 +334,16 @@ private:
     {
         //   (message); // 12 = 6 pixels/character * text size 2
         static int index = 0; // scroll speed
-        static unsigned long lastMilles = millis();
+        static unsigned long lastMillis = millis();
         unsigned long Milles = millis();
         int leng;
         int minX;
 
-        if (Milles - lastMilles > 1000)
+        if (Milles - lastMillis > 1000)
         {
             //  Serial.println("update");
             index++;
-            lastMilles = Milles;
+            lastMillis = Milles;
             leng = index * d.getFont().getHeader().width;
             minX = menu.width - d.getFont().getTextSize(ch);
 

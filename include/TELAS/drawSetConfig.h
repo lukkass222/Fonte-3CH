@@ -80,7 +80,6 @@ namespace DrawSetConfig
 
         if (drawItenLoop == nullptr)
         {
-            setNumberDigit.setMaxNumber(99.999);
             setNumberDigit.setRect({pos});
             setNumberDigit.setNumero(&value);
             setNumberDigit.setTextSize(display, 1);

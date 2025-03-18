@@ -13,7 +13,7 @@ namespace SetNumberSetting
 {
     using namespace input;
     
-    SetNumberDigit *setNumberDigit;
+    SetNumberDigit<5> *setNumberDigit;
 
     bool setIndex = 0; // setando o digito?
     bool updateValue = 0;
@@ -71,7 +71,7 @@ namespace SetNumberSetting
         return false;
     }
     /** inicia o numberpick */
-    CallbackFunc start(SetNumberDigit *setNumber)
+    CallbackFunc start(SetNumberDigit<5> *setNumber)
     {
         setIndex = false;
         setNumberDigit = setNumber;
