@@ -116,7 +116,7 @@ namespace input
 
    // attachInterrupt(digitalPinToInterrupt(CHANGE_CHANNEL_PIN), interrupt2, CHANGE);
 
-    this->invertDirection();
+   // this->invertDirection();
   }
 
 }

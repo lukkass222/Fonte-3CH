@@ -105,6 +105,9 @@ namespace Display
         display.fillScreen(BACKGROUND_COLOR);
         display.drawFastVLine(display.width() >> 1, 0, display.height(), TFT_WHITE);
        // spi_bus_free(VSPI_HOST);
+
+       display.setFreeFont(TEXT_BOLD);
+        setNumberDigit.updateSize(display); // valida o NumberDigit
     }
 }
 
@@ -114,12 +117,12 @@ void moveMenu()
 {
     if (isCLOCKWISE)
     {
-        menu2.down();
+        menu2.up();
         menu2.show(display);
     }
     else if (isCOUNTERCLOCKWISE)
     {
-        menu2.up();
+        menu2.down();
         menu2.show(display);
     }
 }

@@ -11,7 +11,7 @@ typedef enum : uint_fast8_t
     OFF = 0,
     ON = 1,
 } CH_STATUS;
-
+/// @brief controla a parte da interface
 namespace MainInterface
 {
     int_fast8_t old_menu_position = 0;
@@ -30,6 +30,7 @@ namespace MainInterface
 #define CH_SET(i) (CHANNEL_SELECTED = i)
 #define CH_GET (m_chArray[CHANNEL_SELECTED])
 
+    /// @brief atualiza os canais nao selecionados
     void updateInterface()
     {
         //  if (isFree)
@@ -51,11 +52,11 @@ namespace MainInterface
                         m_chArray[i]->drawW_out();
                     }
 
-                    m_chArray[i]->drawV_in();
+                    m_chArray[i]->drawMah_out();
+                    m_chArray[i]->drawMwh_out();
                     m_chArray[i]->drawI_in();
                     m_chArray[i]->drawW_in();
                     m_chArray[i]->drawFator();
-                    m_chArray[i]->drawCapacidade();
                 }
             }
         }
@@ -141,11 +142,11 @@ namespace MainInterface
                 CH_GET->drawW_out();
             }
 
-            CH_GET->drawV_in();
+            CH_GET->drawMah_out();
+            CH_GET->drawMwh_out();
             CH_GET->drawI_in();
             CH_GET->drawW_in();
             CH_GET->drawFator();
-            CH_GET->drawCapacidade();
         }
 
         return (CallbackFunc) nullptr;
@@ -168,6 +169,7 @@ namespace MainInterface
                 bool isBat = m_chArray[i]->m_memoryFlags.CorrentMode == CORENT_MODE::BAT;
                 if (isBat)
                     m_chArray[i]->setGraficMode(isBat);
+
                 m_chArray[i]->setFocus(CH_SELECTED(i));
                 m_chArray[i]->TelaGrafica.begin(!isBat);
             }

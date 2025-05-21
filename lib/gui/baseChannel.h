@@ -14,13 +14,16 @@ typedef struct
     NanoPoint out_V;
     NanoPoint out_A;
     NanoPoint out_W;
-
-    NanoPoint in_V;
+    
+    /// DESCONTINUADO
     NanoPoint in_I;
+    /// DESCONTINUADO
     NanoPoint in_W;
-
+    /// DESCONTINUADO
     NanoPoint convertFator;
-    NanoPoint capacidade;
+
+    NanoPoint mah;
+    NanoPoint mwh;
 
     NanoRect BUTTON_SET_V;
     NanoRect BUTTON_SET_A;
@@ -41,7 +44,7 @@ public:
     /**
      * carrega os ajustes personalizados do canal
      */
-    void loadEeprom(uint_fast8_t channel_index) // usando a no channalSelect.h
+    void loadEeprom(uint_fast8_t channel_index) //n esta sendo usado. usando a no HardwareControle.h
     {
         EEPROM.get(GET_ADDR_CHANNEL_MEMORY(channel_index), m_channellFlags);
 

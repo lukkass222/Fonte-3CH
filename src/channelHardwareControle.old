@@ -1,10 +1,10 @@
 //
-//    FILE: TCA9548_search_device.ino
-//  AUTHOR: Rob Tillaart
-// PURPOSE: demo TCA9548 I2C multiplexer
-//     URL: https://github.com/RobTillaart/TCA9548
+//    FILE: channelHardwareControle.ino
+//  AUTHOR: lukkass222
+// PURPOSE: controle de hardware
+//     URL:
 //
-//    NOTE: since 0.3.0 a find function is added.
+//    NOTE:
 
 #include <TCA9548.h>
 #include <MCP4725.h>
@@ -20,7 +20,7 @@
 /**
  * controla a parte de hardware da fonte lendo e definindo os pinos.
  */
-namespace channelCheck
+namespace ChannelHardwareControle
 {
 #ifndef EN_CH1
 #define EN_CH1 -1
@@ -35,8 +35,8 @@ namespace channelCheck
 #endif
 
 #define ADS_ADDR 0x48
-#define DAC_V 0x60 // Endereço HEX para o DAC_V do canal 1
-#define DAC_I 0x61 // Endereço HEX para o DAC_I do canal 1
+#define DAC_V 0x60 // Endereço HEX para o DAC_V
+#define DAC_I 0x61 // Endereço HEX para o DAC_I
 
 #define DOWN_500K 3
 #define DOWN_100K 2
@@ -46,7 +46,7 @@ namespace channelCheck
 
     TCA9548 MP(0x70);
 
-    class portSelect
+    class HardwareControle
     {
 
     private:
@@ -56,10 +56,17 @@ namespace channelCheck
 
         int_fast8_t ledOnPin;
         uint_fast8_t channel_id;
+
         float Dac_old_voltage;
         float Dac_old_amper;
         float adc_amper;
-        float adc_voltage;
+        
+        float old_diferenca_dac = 0;
+        
+        float adc_voltage, adc_old_voltage;
+        static constexpr uint8_t adc_voltage_Media_index = 3;
+        float adc_voltage_Media[adc_voltage_Media_index];
+        uint8_t index_repeat_loopFed;
         uint8_t cv_index;
 
         bool isChannelOn;
@@ -70,8 +77,11 @@ namespace channelCheck
         bool _suppresNoise = true;
         //---------------------------------------------------------------------------------------------
         u_long lastMillis;
-        unsigned long tempoAnterior = 0;
-        float capacidade = 0.0; // Capacidade acumulada em mAh
+        u_long temp_reset_Index = 0;
+        u_long tempoAnteriorMah = 0;
+        u_long tempoAnteriorMwh = 0;
+        float accumulated_mAh = 0; // Capacidade acumulada em mAh
+        float accumulated_mWh = 0;
 
         int16_t readChannel(ADS1115_MUX channel)
         {
@@ -121,8 +131,8 @@ namespace channelCheck
     public:
         channelFlags *m_channelFlags;
 
-        portSelect(const uint_fast8_t channel, const uint_fast8_t pinledOn = -1);
-        ~portSelect();
+        HardwareControle(const uint_fast8_t channel, const uint_fast8_t pinledOn = -1);
+        ~HardwareControle();
 
         /**
          * LIGA OU DESLIGA OS DACs
@@ -167,24 +177,13 @@ namespace channelCheck
         void setCurrent(float value);
 
         /** calcular mah */
-        float calcularCapacidade()
-        {
-            u_long tempoAtual = millis();
-            u_long intervalo = tempoAtual - tempoAnterior; // Tempo decorrido em ms
+        float getMah();
 
-            // Conversão de ms para horas e cálculo da capacidade
-            capacidade += (adc_amper * (intervalo / 3600000.0));
-            tempoAnterior = tempoAtual; // Atualiza o tempo anterior
-
-            // Imprime a capacidade acumulada
-            //   PRINT("Capacidade acumulada (mAh): ");
-            //   PRINTLN(capacidade);
-
-            return capacidade;
-        }
+        /** calcular mwh */
+        float getMwh();
     };
 
-    portSelect::portSelect(const uint_fast8_t mux_porta, const uint_fast8_t pinledOn)
+    HardwareControle::HardwareControle(const uint_fast8_t mux_porta, const uint_fast8_t pinledOn)
     {
         ledOnPin = pinledOn;
         channelErro = false;
@@ -192,13 +191,15 @@ namespace channelCheck
         Dac_old_voltage = Dac_old_amper = UINT8_MAX;
         Dac_V.setMaxVoltage(MAX_VOLTAGE);
         Dac_I.setMaxVoltage(MAX_CURRENT);
+
+        index_repeat_loopFed = 0;
     }
 
-    portSelect::~portSelect()
+    HardwareControle::~HardwareControle()
     {
     }
 
-    bool portSelect::start()
+    bool HardwareControle::start()
     {
         if (ledOnPin != -1)
         {
@@ -221,8 +222,13 @@ namespace channelCheck
         }
         else
         {
+            if (Dac_V.getValue() != 0)
+            {
+                Dac_V.setValue(0);
+                Dac_V.writePowerDownMode(DAC_OFF, true);
+                PRINT("\tDac_V foi programado");
+            }
             Dac_old_voltage = Dac_V.getVoltage();
-            Dac_V.writePowerDownMode(DAC_OFF);
         }
 
         if (Dac_I.begin() == false)
@@ -232,8 +238,14 @@ namespace channelCheck
         }
         else
         {
-            Dac_old_amper = Dac_I.getVoltage();
-            Dac_I.writePowerDownMode(DAC_OFF);
+            if (Dac_I.getValue() != MCP4725_MAXVALUE)
+            {
+                Dac_I.writeDAC(MCP4725_MAXVALUE, true);
+
+                PRINT("\tDac_I foi programado");
+            }
+
+            Dac_old_amper = MAX_CURRENT - Dac_I.getVoltage();
         }
 
         if (!adc.init())
@@ -243,7 +255,7 @@ namespace channelCheck
         }
         else
         {
-            adc.setConvRate(ADS1115_128_SPS);
+            adc.setConvRate(ADS1115_64_SPS);
             adc.setMeasureMode(ADS1115_SINGLE);
             ACS712_autoMidPointDC(50);
             PRINT("mid point acs712");
@@ -254,7 +266,7 @@ namespace channelCheck
         return false;
     }
 
-    void portSelect::setChannelOn(bool status)
+    void HardwareControle::setChannelOn(bool status)
     {
         if (isChannelOn == status)
             return;
@@ -274,10 +286,11 @@ namespace channelCheck
                 Dac_I.writePowerDownMode(DAC_ON);
             }
 
-            capacidade = 0; // resete a capacidade.
-
             if (ledOnPin != -1)
                 digitalWrite(ledOnPin, HIGH);
+
+            accumulated_mAh = accumulated_mWh = 0; // resete a accumulated.
+            tempoAnteriorMah = tempoAnteriorMwh = millis();
         }
         else
         {
@@ -292,8 +305,9 @@ namespace channelCheck
         }
     }
     //@TODO
-    bool portSelect::loadEeprom(uint_fast8_t index) // MOVER PARA ITERFACE
+    bool HardwareControle::loadEeprom(uint_fast8_t index) // MOVER PARA ITERFACE
     {
+        return false;
         EEPROM.get(GET_ADDR_CHANNEL_MEMORY(index), *m_channelFlags);
 
         if (m_channelFlags->isLoad != 1)
@@ -304,23 +318,99 @@ namespace channelCheck
         return false;
     }
 
-    bool portSelect::isFalls()
+    bool HardwareControle::isFalls()
     {
         return channelErro;
     }
 
-    void portSelect::feedbackLoop(bool isCV)
+    void HardwareControle::feedbackLoop(bool isCV)
     {
+        if (!isChannelOn)
+            return;
+
+        u_long curMillis = millis();
+        if (curMillis < lastMillis + 10)
+        {
+            //  return;
+        }
+        lastMillis = curMillis;
+
         MP.selectChannel(channel_id);
 
-        if (isCV)
+        if (isCV) // colocar na função set e mudar para setar a diferença ao invez de um valor absoluto
         {
-            if (adc_voltage < Dac_old_voltage - 0.004)
+            if (adc_old_voltage == adc_voltage) // iginora se a diferença for a mesma pois provavelmente e uma leitura errada
+                return;
+            adc_old_voltage = adc_voltage;
+
+            float diferenca_dac = Dac_old_voltage - adc_voltage;
+
+            if (abs(diferenca_dac) < 0.005)
+                return;
+
+            if (old_diferenca_dac == diferenca_dac) // iginora se a diferença for a mesma pois provavelmente e uma leitura errada
+                return;
+            old_diferenca_dac = diferenca_dac;
+
+            PRINT("LOOP ");
+            float new_vol = Dac_V.getVoltage() + diferenca_dac;
+
+            for (size_t i = adc_voltage_Media_index - 1; i > 0; i--)
             {
-                Dac_V.setValue(Dac_V.getValue() + 1);
+                adc_voltage_Media[i] = adc_voltage_Media[i - 1]; // desloca os valores antigos pro final do array
             }
-            else if (adc_voltage > Dac_old_voltage + 0.004)
-                Dac_V.setValue(Dac_V.getValue() - 1);
+
+            adc_voltage_Media[0] = new_vol;
+
+            index_repeat_loopFed += 1;
+
+            if (abs(diferenca_dac) < 0.1)
+            {
+                const uint8_t repeat_inicialize = 1 + adc_voltage_Media_index; // quantidade de vezes necessarias para iniciar o uso da media
+
+                if (index_repeat_loopFed >= repeat_inicialize)
+                {
+
+                    if (index_repeat_loopFed == repeat_inicialize) // primeira inicialização
+                        temp_reset_Index = curMillis;
+
+                    if (curMillis > temp_reset_Index + 3000) // reseta o indece se passar mais de tres segundos.
+                        index_repeat_loopFed = 0;
+
+                    else
+                    {
+                        temp_reset_Index = curMillis;
+
+                        new_vol = 0;
+
+                        for (size_t i = 0; i < adc_voltage_Media_index; i++)
+                        {
+                            new_vol += adc_voltage_Media[i];
+                        }
+
+                        new_vol /= adc_voltage_Media_index;
+                    }
+                }
+            }
+
+            PRINT("\t Dac_old_voltage: ");
+            Serial.print(Dac_V.getVoltage(), 3);
+            PRINT("\t adc_voltage: ");
+            Serial.print(adc_voltage, 3);
+            PRINT("\t Dac_V.getValue: ");
+            PRINT(Dac_V.getValue());
+
+            PRINT("\t diferenca: ");
+            Serial.print(diferenca_dac, 3);
+            PRINT("\t new_vol: ");
+            PRINT(new_vol);
+
+            PRINT("\t index_repeat_loopFed: ");
+            PRINT(index_repeat_loopFed);
+
+            PRINT("\n");
+
+            Dac_V.setVoltage(new_vol);
         }
         else
         {
@@ -335,12 +425,12 @@ namespace channelCheck
         }
     }
 
-    float portSelect::ReadInVoltage()
+    float HardwareControle::ReadInVoltage()
     {
         return 220;
     }
 
-    float portSelect::ReadInCurrent(uint16_t cycles)
+    float HardwareControle::ReadInCurrent(uint16_t cycles)
     {
         MP.selectChannel(channel_id);
         adc.setVoltageRange_mV(ADS1115_RANGE_4096);
@@ -391,38 +481,53 @@ namespace channelCheck
         return mA;
     }
 
-    float portSelect::readOutVoltage()
+    float HardwareControle::readOutVoltage()
     {
         MP.selectChannel(channel_id);
         adc.setVoltageRange_mV(ADS1115_RANGE_4096);
 
-        uint8_t cycles = 5;
         adc_voltage = 0;
-        for (size_t i = 0; i < cycles; i++)
-        {
-            int16_t rawResult = readChannel(ADS1115_COMP_0_GND);
-            adc_voltage += (rawResult * 1.0000 / (adc.ADS1115_REG_FACTOR - 1));
-        }
 
-        adc_voltage = (adc_voltage) / cycles;
-        float out[] = {0, 0.300, 0.600, 0.900, 3.0, 6, 9, 12, 15, 18, 21, 24, 27, 30};
-        // float in[] = {0.0, 0.0101, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1};
-        adc_voltage = multiMap<float>(adc_voltage, m_channelFlags->IN_CV_FATOR, out, 14);
-        // adc_voltage = rawResult * (3.224 / adc.ADS1115_REG_FACTOR);
+        int16_t adc_raw_Result = readChannel(ADS1115_COMP_0_GND);
+        // adc_voltage = (adc_raw_Result * MAX_VOLTAGE / (adc.ADS1115_REG_FACTOR - 1));
 
-        //   PRINT("\tvolt diferenca\t");
-        //    float vol = Dac_old_voltage - adc_voltage;
-        //   Serial.print(vol, 4);
+        float out[] = {0.0, 0.300, 0.600, 0.900, 3.00, 6.00, 9.00, 12.00, 15.00, 18.00, 21.00, 24.00, 27.00, 30.00};
+        // float in[] = {0.0, 328.0, 655.0, 983.0, 3277, 6553, 9830, 13107, 16384, 19660, 22937, 26214, 29490, 32767};
 
-        //    adc_voltage = rawResult * ((m_channelFlags->MAX_CV * m_channelFlags->CV_FATOR[cv_index]) / adc.ADS1115_REG_FACTOR);
-        //    adc_voltage -= ((adc_amper) * (maxVoltInChunt) / (m_channelFlags->MAX_CC * m_channelFlags->CC_FATOR)); // CONTABILIZA A QUEDA NO SHUNT
-        //  adc_voltage -= m_channelFlags->MIN_CV;
-        adc_voltage = max(adc_voltage, 0);
+        uint16_t read_filtered;
+        uint16_t read_filtered2;
+        uint16_t read_filtered3;
+        static EMA<2> EMA_filter;
+        static EMA<3> EMA_filter2;
+        static EMA<3> EMA_filter3;
 
-        return adc_voltage;
+        read_filtered = EMA_filter(adc_raw_Result);
+        read_filtered2 = EMA_filter2(adc_raw_Result);
+        read_filtered3 = EMA_filter3(read_filtered);
+        /*
+                PRINT("readOutVoltage\t");
+                PRINT(0);
+                PRINT("\trawResult\t");
+                PRINT(adc_raw_Result);
+
+                PRINT("\tread_filtered\t");
+                PRINT(read_filtered);
+
+                PRINT("\tread_filtered2\t");
+                PRINT(read_filtered2);
+
+                PRINT("\tread_filtered3\t");
+                PRINT(read_filtered3);
+
+                PRINT("\n");
+                */
+        // adc_voltage = multiMap<float>(adc_raw_Result, in, out, 14);
+        adc_voltage = multiMap<float>(adc_raw_Result, m_channelFlags->IN_CV_FATOR, out, 14);
+
+        return multiMap<float>(read_filtered, m_channelFlags->IN_CV_FATOR, out, 14);
     }
 
-    float portSelect::readOutCurrent()
+    float HardwareControle::readOutCurrent()
     {
         if (!isChannelOn) // n le corrente se estiver desligado.
             return adc_amper = 0;
@@ -435,48 +540,85 @@ namespace channelCheck
 
         for (size_t i = 0; i < cycles; i++)
         {
-            rawResult = readChannel(ADS1115_COMP_3_GND);
+            rawResult = adc.ADS1115_REG_FACTOR - 1 - readChannel(ADS1115_COMP_3_GND);
             adc_amper += rawResult * (m_channelFlags->MAX_CC * m_channelFlags->CC_FATOR) / adc.ADS1115_REG_FACTOR;
             adc_amper -= m_channelFlags->MIN_CC;
             adc_amper = max(adc_amper, 0);
         }
         adc_amper = adc_amper / cycles;
+        //   adc_amper = m_channelFlags->MAX_CC - adc_amper;
         uint16_t read_filtered;
         uint16_t read_filtered2;
         static EMA<2> EMA_filter;
         static EMA<3> EMA_filter2;
-        PRINT("rawResult\t");
-        PRINT(rawResult);
-
-        read_filtered = EMA_filter(rawResult);
-        PRINT("\tread_filtered\t");
-        PRINT(read_filtered);
-
-        read_filtered2 = EMA_filter2(read_filtered);
-        PRINT("\tread_filtered2\t");
-        PRINT(read_filtered2);
         /*
-                PRINT("\tadc_porcent\t");
-                adc_amper = (rawResult * 1.0000 / (adc.ADS1115_REG_FACTOR - 1));
-                Serial.print(adc_amper, 5);
-        */
-        PRINT("\tdac Value\t");
-        PRINT(Dac_I.getValue());
+                PRINT("rawResult\t");
+                PRINT(rawResult);
 
-        PRINT("\tDac_amp\t");
-        Serial.print(Dac_old_amper, 3);
+                read_filtered = EMA_filter(rawResult);
+                PRINT("\tread_filtered\t");
+                PRINT(read_filtered);
 
-        PRINT("\n");
+                read_filtered2 = EMA_filter2(read_filtered);
+                PRINT("\tread_filtered2\t");
+                PRINT(read_filtered2);
+                /*
+                        PRINT("\tadc_porcent\t");
+                        adc_amper = (rawResult * 1.0000 / (adc.ADS1115_REG_FACTOR - 1));
+                        Serial.print(adc_amper, 5);
+                */
+        /*
+         PRINT("\tdac Value\t");
+         PRINT(Dac_I.getValue());
+
+         PRINT("\tDac_amp\t");
+         Serial.print(Dac_old_amper, 3);
+
+         PRINT("\n");
+         */
         return adc_amper;
     }
 
-    void portSelect::setVoltage(float value)
+    float HardwareControle::getMah()
+    {
+        u_long tempoAtual = millis();
+        u_long intervalo = tempoAtual - tempoAnteriorMah; // Tempo decorrido em ms
+
+        // Conversão de ms para horas e cálculo da capacidade
+        accumulated_mAh += (adc_amper * (intervalo / 3600000.0)); // Milissegundos em uma hora = 1000ms/s×60s/min×60min/h.
+
+        tempoAnteriorMah = tempoAtual; // Atualiza o tempo anterior
+
+        // Imprime a capacidade acumulada
+        //   PRINT("Capacidade acumulada (mAh): ");
+        //   PRINTLN(accumulated_mAh);
+        return accumulated_mAh;
+    }
+
+    float HardwareControle::getMwh()
+    {
+        u_long tempoAtual = millis();
+        u_long intervalo = tempoAtual - tempoAnteriorMwh; // Tempo decorrido em ms
+
+        // Atualiza a energia acumulada (em mWh)
+        accumulated_mWh += (adc_voltage * adc_amper * (intervalo / 3600000.0)); // V * mA * h = mWh
+
+        tempoAnteriorMwh = tempoAtual; // Atualiza o tempo anterior
+
+        // Imprime a capacidade acumulada
+        //   PRINT("Capacidade acumulada (mwh): ");
+        //   PRINTLN(accumulated_mWh);
+        return accumulated_mWh;
+    }
+
+    void HardwareControle::setVoltage(float value)
     {
         if (!isChannelOn)
             return;
 
         MP.selectChannel(channel_id);
         // uint16_t dacValue = (uint16_t)(value * 4095 / 30);
+
         if (value != Dac_old_voltage)
         {
 #ifdef USEDEBUG
@@ -485,22 +627,42 @@ namespace channelCheck
             PRINT(" old ");
             Serial.println(Dac_V.getVoltage(), 6);
 #endif
+
             Dac_V.setVoltage(value);
             Dac_old_voltage = value;
-        }
+            return;
 
-        u_long curMillis = millis();
-        if (curMillis > lastMillis + 100)
-        {
-            lastMillis = curMillis;
+            float diferenca_dac = value - adc_voltage;
 
-            // Dac_V.setVoltage(vol + Dac_old_voltage);
+            if (diferenca_dac > 0.005 || diferenca_dac < -0.005)
+            {
+                float new_vol = Dac_V.getVoltage() + diferenca_dac;
+                PRINTLN("setVoltage");
+                PRINT("\t Dac_old_voltage: ");
+                PRINT(Dac_V.getVoltage());
+                PRINT("\t adc_voltage: ");
+                PRINT(adc_voltage);
+                PRINT("\t diferenca: ");
+                PRINT(diferenca_dac);
 
-            //    feedbackLoop(1);
+                PRINT("\t new_vol: ");
+                PRINT(new_vol);
+
+                PRINT("\t Dac_V.getValue: ");
+                PRINT(Dac_V.getValue());
+
+                PRINT("\n");
+
+                Dac_V.setVoltage(new_vol);
+            }
+            else
+            {
+                Dac_old_voltage = value;
+            }
         }
     }
 
-    void portSelect::setCurrent(float value)
+    void HardwareControle::setCurrent(float value)
     {
         if (!isChannelOn)
             return;
@@ -511,16 +673,16 @@ namespace channelCheck
         {
             PRINT("cc ");
             PRINTLN(value);
-            Dac_I.setVoltage(value);
+            Dac_I.setVoltage(MAX_CURRENT - value);
             Dac_old_amper = value;
         }
     }
 
-    portSelect channal1(0x2, EN_CH1);
-    portSelect channal2(0x4, EN_CH2);
-    portSelect channal3(0x6, EN_CH3);
+    HardwareControle channal1(0x2, EN_CH1);
+    HardwareControle channal2(0x4, EN_CH2);
+    HardwareControle channal3(0x6, EN_CH3);
 
-    portSelect *m_chArray[] = {
+    HardwareControle *m_chArray[] = {
         &channal1,
         &channal2,
         &channal3,
@@ -568,17 +730,21 @@ namespace channelCheck
                 float inVol = m_chArray[i]->ReadInVoltage();
                 float inCur = m_chArray[i]->ReadInCurrent();
 
-                float mah = m_chArray[i]->calcularCapacidade();
+                float mah = m_chArray[i]->getMah();
+                float mwh = m_chArray[i]->getMwh();
+
+                m_chArray[i]->feedbackLoop(1);
 
                 if (isFree)
                 {
                     MainInterface::m_chArray[i]->outputValues.setVoltage(vol);
                     MainInterface::m_chArray[i]->outputValues.setCurrent(cur);
 
+                    MainInterface::m_chArray[i]->outputValues.setMah(mah);
+                    MainInterface::m_chArray[i]->outputValues.setMwh(mwh);
+
                     MainInterface::m_chArray[i]->inputValues.setVoltage(inVol);
                     MainInterface::m_chArray[i]->inputValues.setCurrent(inCur);
-
-                    MainInterface::m_chArray[i]->m_capacidade = mah;
                 }
             }
         }

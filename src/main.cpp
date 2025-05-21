@@ -38,17 +38,17 @@ PIN 19
 #include <EEPROM.h>
 #include <EncoderManager.h>
 #include <managerMenu.h>
-#include <channelSelect.h>
+#include <channelHardwareControle.h>
 
 // using namespace interface;
 
 void task1(void *pvParameters)
 {
-  channelCheck::setup();
+  ChannelHardwareControle::setup();
 
   while (true)
   {
-    channelCheck::loop();
+    ChannelHardwareControle::loop();
 
     //  esp_task_wdt_reset(); // Reseta o watchdog manualmente
 

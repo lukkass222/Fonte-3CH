@@ -85,7 +85,7 @@ typedef struct channelFlags // um para cada canal
 
     float MAX_CV = MAX_VOLTAGE;   // MAXIMA VOLTAGEM DO CH SELECIONADO
     float MIN_CV = RUIDO_VOLTAGE; // PARA N LER RUIDO
-    float IN_CV_FATOR[14] = {0.0, 0.0095, 0.0190, 0.0295, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0};
+    float IN_CV_FATOR[14] = {0.0, 328.0, 655.0, 983.0, 3277, 6553, 9830, 13107, 16384, 19660, 22937, 26214, 29490, 32767};
 
     byte isLoad = 1;
 
@@ -100,8 +100,11 @@ channelFlags *currentChannelflags; // flags do ch selecionado
 typedef struct memoryFlags // varios para cada canal
 {
     CORENT_MODE CorrentMode;
-    float DEFINED_CC = 0; // maxima corrente do canal selecionado
-    float DEFINED_CV = 0; // MAXIMA VOLTAGEM DO CH SELECIONADO
+    float DEFINED_CC = 0;          // maxima corrente do canal selecionado
+    float DEFINED_CV = 0;          // MAXIMA VOLTAGEM DO CH SELECIONADO
+    float DEFINED_BATCC = 1;       // CORRENTE DE CARGA DA BATERIA
+    float DEFINED_BATCV = 4.2;     // TENSÃO DE CARGA DA BATERIA
+    float DEFINED_BATCCOFF = 0.05; // CORRENTE DE CARGA FINAL DA BATERIA
 
 } memoryFlags;
 
@@ -136,10 +139,31 @@ public:
         return (I) * (V);
     }
 
+    void setMah(float value)
+    {
+        mah = value;
+    }
+
+    void setMwh(float value)
+    {
+        mwh = value;
+    }
+
+    float getMah(){
+        return mah;
+    }
+
+    float getMwh()
+    {
+        return mwh;
+    }
+
 private:
     /** v voltagem*/
     float V;
     float I;
+    float mah;
+    float mwh;
 
 } DisplayValues;
 

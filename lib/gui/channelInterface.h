@@ -1,13 +1,13 @@
 
-#include <interfaceFlags.h> // Biblioteca do display TFT
-#include "globalFlags.h"
+// #include <interfaceFlags.h> // Biblioteca do display TFT
+#include <globalFlags.h>
 
-#include <baseChannel.h>
+#include <graphics.h>
+// #include <baseChannel.h>
 
 #include "./TELAS/setNumberSettings.h"
 #include "./TELAS/correntModoSettings.h"
 #include "./TELAS/memorySettings.h"
-#include "./TELAS/graphics.h"
 
 #pragma once
 
@@ -109,30 +109,47 @@ public:
         drawOutput(oldOutWatts, power_Titles[2], positions.out_W, TFT_MAGENTA, FONT7);
     }
 
-    void drawV_in()
+    void drawMah_out()
     {
-        if (oldInVolt == inputValues.getVoltage())
+        if (m_old_mah == outputValues.getMah())
             return;
-        oldInVolt = inputValues.getVoltage();
-        drawInput("IN", oldInVolt, power_Titles[0], positions.in_V, TFT_PINK);
+
+        m_old_mah = outputValues.getMah();
+        drawInput("", m_old_mah, " mah", positions.mah, TFT_PINK);
     }
 
+    void drawMwh_out()
+    {
+        if (m_old_mwh == outputValues.getMwh())
+            return;
+
+        m_old_mwh = outputValues.getMwh();
+        drawInput("", m_old_mwh, " mwh", positions.mwh, TFT_PINK);
+    }
+
+    /// @brief descontinuado
+    ///@TODO
     void drawI_in()
     {
+        return;
         if (oldInAmpere == inputValues.getCurrent())
             return;
         oldInAmpere = inputValues.getCurrent();
         drawInput("IN", oldInAmpere, power_Titles[1], positions.in_I, TFT_PINK);
     }
-
+    /// @brief descontinuado
+    ///@TODO
     void drawW_in()
     {
+        return;
         if (oldInWatts == inputValues.getWatts())
             return;
         oldInWatts = inputValues.getWatts();
         drawInput("IN", oldInWatts, power_Titles[2], positions.in_W, TFT_PINK);
     }
 
+    /// @brief descontinuado
+    ///@TODO
     void drawFator()
     {
         if (oldInWatts == inputValues.getWatts())
@@ -145,18 +162,12 @@ public:
 
         drawFator(outputValues.getWatts() / w);
     }
-
+    /// @brief descontinuado
+    ///@TODO
     void drawFator(float value)
     {
+        return;
         drawInput("", value, "%", positions.convertFator, TFT_PINK);
-    }
-
-    void drawCapacidade()
-    {
-        if (m_old_capacidade == m_capacidade)
-            return;
-        m_old_capacidade = m_capacidade;
-        drawInput("", m_capacidade, " mAh", positions.capacidade, TFT_PINK);
     }
 
     void setPowerStatus(bool onOff)
@@ -179,7 +190,8 @@ public:
     {
         return m_focus;
     }
-
+    /// @brief habilita ou desativa o grafico
+    /// @param mode 1 habilita, 2 desativa o grafico
     void setGraficMode(bool mode)
     {
         m_useGraficMode = mode;
@@ -314,7 +326,7 @@ private:
     {
         display.setTextSize(1);
 
-        oldOutVolt = oldOutAmpere = oldOutWatts = oldInVolt = oldInAmpere = oldInWatts = -1;
+        oldOutVolt = oldOutAmpere = oldOutWatts = m_old_mah = oldInAmpere = oldInWatts = m_old_mwh = -1;
 
         // dimensiona os botoes
         const uint8_t count = 5; // numero de botoes
@@ -326,6 +338,8 @@ private:
         size[3] = size[2] + drawButtonMemory();
         size[4] = size[3] + drawButtonConfig();
 
+        //        setNumberDigit.setRect(positions.BUTTON_SET_V);
+        //        setNumberDigit.updateSize(display);
         const uint8_t space = ((m_rect.width() - _borda * 2) - size[count - 1].x) / (count + 1); // dimensiona os botoes
 
         display.fillRect(m_rect, TFT_BACKGROUND);
@@ -386,33 +400,32 @@ private:
         ypos = display.getCursorY() + _space;
 
         // INPUTs (rosa)
-        positions.in_V = {m_rect.p1.x + _space, display.getCursorY() + _space};
-        drawV_in();
 
         positions.in_I = {m_rect.p1.x + _space, display.getCursorY() + _space};
-        drawI_in();
+        drawI_in();//N USADO
 
         positions.in_W = {m_rect.p1.x + _space, display.getCursorY() + _space};
-        drawW_in();
-
-        positions.convertFator = {m_rect.p1.x + _space, display.getCursorY() + _space};
-        drawFator(1);
-
-        positions.capacidade = {m_rect.p1.x + _space, display.getCursorY() + _space};
-        drawCapacidade();
+        drawW_in();//USADO
 
         // -SETs (amarelo)
 
-        positions.BUTTON_SET_V = {display.getCursorX() + _space, ypos};
-        setNumberDigit.setRect(positions.BUTTON_SET_V);
-        setNumberDigit.updateSize(display);
-        size[0] = setNumberDigit.getSize();
+        size[1] = setNumberDigit.getSize();
 
-        positions.BUTTON_SET_V.p2.x = positions.BUTTON_SET_V.p1.x + size[0].x - 1;
+        positions.BUTTON_SET_V.p1 = {m_rect.p1.x + _space, ypos};
+        positions.BUTTON_SET_V.p2.x = positions.BUTTON_SET_V.p1.x + size[1].x - 1;
         drawSetDigit("V-SET", &button_V_SET, m_memoryFlags.DEFINED_CV, positions.BUTTON_SET_V, positions.NUMBER_DIGIT_V);
 
-        positions.BUTTON_SET_A = {{positions.BUTTON_SET_V.p1.x, display.getCursorY() + _space}, {display.getCursorX() - 1, 0}};
+        positions.BUTTON_SET_A.p1 = {m_rect.p1.x + (m_rect.width() >> 1) + _space, ypos};
+        positions.BUTTON_SET_A.p2.x = positions.BUTTON_SET_A.p1.x + size[1].x - 1;
         drawSetDigit("I-SET", &button_I_SET, m_memoryFlags.DEFINED_CC, positions.BUTTON_SET_A, positions.NUMBER_DIGIT_A);
+        //-----------------------------------------------------------------------------
+
+         // OUTPUTs (rosa)
+        positions.mah = {m_rect.p1.x + _space, display.getCursorY() + _space};
+        drawMah_out();
+
+        positions.mwh = {m_rect.p1.x + _space, display.getCursorY() + _space};
+        drawMwh_out();
 
         //  display.setTextFont(TEXT_SMALL);
 
@@ -443,11 +456,12 @@ private:
     bool m_useGraficMode = false;
     uint8_t m_old_CC_mode;
     double oldOutVolt = -1, oldOutAmpere = -1, oldOutWatts = -1;
-    float oldInVolt = -1, oldInAmpere = -1, oldInWatts = -1;
+    float oldInAmpere = -1, oldInWatts = -1;
+    float m_old_mwh = -1, m_old_mah=-1;
 
 public:
     bool m_onOffStatus;
-    float m_capacidade, m_old_capacidade;
+
     memoryFlags m_memoryFlags;
 
     graphic<150 + 1> TelaGrafica;

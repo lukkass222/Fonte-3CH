@@ -92,7 +92,7 @@ LcdGfxMenu::~LcdGfxMenu()
 #endif
 }
 
-void LcdGfxMenu::down()
+void LcdGfxMenu::up()
 {
     if ( (menu.selection < menu.count - 1) && !isButtonSelected() )
     {
@@ -127,7 +127,7 @@ void LcdGfxMenu::down()
     */
 }
 
-void LcdGfxMenu::up()
+void LcdGfxMenu::down()
 {
     /*
     if ( menu.selection > 0 )
